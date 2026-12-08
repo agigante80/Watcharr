@@ -5,11 +5,13 @@
 		type Media,
 		MediaTypeE,
 		type SupportedMedia,
+		UserPermission,
 	} from "@/types";
 	import {
 		calculateTransformOrigin,
 		isTouch,
 		mouseOverEl,
+		userHasPermission,
 	} from "@/lib/util/helpers";
 	import { goto } from "$app/navigation";
 	import { baseURL, removeWatched, updateWatched } from "../util/api";
@@ -22,6 +24,8 @@
 	import { decode } from "blurhash";
 	import WatchedDeleteModal from "../watched/WatchedDeleteModal.svelte";
 	import { resolve } from "$app/paths";
+	import PosterRequest from "../request/PosterRequest.svelte";
+	import { store } from "@/store.svelte";
 
 	interface Props {
 		media: Media;
@@ -84,6 +88,9 @@
 	// If the item was just deleted from watched list (via this poster.)
 	let justDeletedFromWatcheds = $state(false);
 
+	// If the request modal is shown (request from poster).
+	let requestShown = $state(false);
+
 	const meta:
 		| {
 				id: number | undefined;
@@ -113,6 +120,17 @@
 			type,
 		};
 	});
+	// If the user can request this content to sonarr/radarr from the poster.
+	const canRequest = $derived(
+		!!meta?.id &&
+			((meta.type === "movie" && store.serverFeatures?.radarr) ||
+				(meta.type === "tv" && store.serverFeatures?.sonarr)) &&
+			!!store.userInfo &&
+			userHasPermission(
+				store.userInfo.permissions,
+				UserPermission.PERM_REQUEST_CONTENT,
+			),
+	);
 	const poster = $derived.by(() => {
 		if (media.poster?.path) {
 			return `${baseURL}/${media.poster.path}`;
@@ -387,6 +405,17 @@
 				<span>{media.summary}</span>
 			</a>
 
+			{#if !hideButtons && !disableInteraction && canRequest}
+				<button
+					class="request"
+					onclick={(ev) => {
+						ev.stopPropagation();
+						requestShown = true;
+					}}
+				>
+					Request
+				</button>
+			{/if}
 			{#if !hideButtons}
 				<div class="buttons">
 					<PosterRating
@@ -404,6 +433,15 @@
 		</div>
 	</div>
 </li>
+
+{#if requestShown && meta?.id && (meta.type === "movie" || meta.type === "tv")}
+	<PosterRequest
+		{media}
+		type={meta.type}
+		tmdbId={meta.id}
+		onClose={() => (requestShown = false)}
+	/>
+{/if}
 
 {#if showConfirmDeleteModalCallback !== undefined}
 	<WatchedDeleteModal
@@ -441,6 +479,7 @@
 	li {
 		&:not(.active) {
 			.container .inner,
+			.container .inner .request,
 			.container .inner .buttons {
 				pointer-events: none !important;
 			}
@@ -543,6 +582,17 @@
 				-webkit-box-orient: vertical;
 				hyphens: auto;
 				overflow: hidden;
+			}
+
+			button.request {
+				margin-top: auto;
+				margin-bottom: 8px;
+				padding: 5px;
+				font-size: 13px;
+			}
+
+			button.request + .buttons {
+				margin-top: 0;
 			}
 
 			.buttons {
