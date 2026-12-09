@@ -43,6 +43,8 @@ type Media struct {
 	Watched WatchedDto `json:"watched,omitzero"`
 	// Similar media.
 	Similar []Media `json:"similar,omitempty"`
+	// Collection (movie series) this movie belongs to.
+	Collection *MediaCollection `json:"collection,omitempty"`
 	// Release date / first air date.
 	ReleaseDate time.Time `json:"releaseDate,omitzero"`
 	// Videos (trailers, etc)
@@ -210,4 +212,12 @@ func NewMediaFromGame(c *entity.Game) Media {
 		m.ReleaseDate = *c.ReleaseDate
 	}
 	return m
+}
+
+// A movie series, e.g. The Lord of the Rings Collection.
+type MediaCollection struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	// Movies in the collection, oldest first.
+	Parts []Media `json:"parts"`
 }

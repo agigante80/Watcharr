@@ -372,6 +372,16 @@ export enum MediaTypeE {
 	igdbGame = "igdb_game",
 }
 
+/**
+ * A movie series, e.g. The Lord of the Rings Collection.
+ */
+export interface MediaCollection {
+	id: number;
+	name: string;
+	/** Movies in the collection, oldest first. */
+	parts: Media[];
+}
+
 export interface Media {
 	type?: MediaTypeE;
 	ids: MediaIDs;
@@ -383,6 +393,7 @@ export interface Media {
 	ratingCount?: number;
 	watched?: Watched;
 	similar?: Media[];
+	collection?: MediaCollection;
 	releaseDate?: string;
 	releaseDateLast?: string;
 	status?: string;

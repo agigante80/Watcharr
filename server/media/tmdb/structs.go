@@ -359,16 +359,16 @@ func (t *ContentDetails) AsMedia() domain.Media {
 
 type MovieDetails struct {
 	ContentDetails
-	Adult               bool   `json:"adult"`
-	BelongsToCollection any    `json:"belongs_to_collection"`
-	Budget              uint32 `json:"budget"`
-	ImdbID              string `json:"imdb_id"`
-	OriginalTitle       string `json:"original_title"`
-	ReleaseDate         string `json:"release_date"`
-	Revenue             uint32 `json:"revenue"`
-	Runtime             uint32 `json:"runtime"`
-	Title               string `json:"title"`
-	Video               bool   `json:"video"`
+	Adult               bool                `json:"adult"`
+	BelongsToCollection *MovieCollectionRef `json:"belongs_to_collection"`
+	Budget              uint32              `json:"budget"`
+	ImdbID              string              `json:"imdb_id"`
+	OriginalTitle       string              `json:"original_title"`
+	ReleaseDate         string              `json:"release_date"`
+	Revenue             uint32              `json:"revenue"`
+	Runtime             uint32              `json:"runtime"`
+	Title               string              `json:"title"`
+	Video               bool                `json:"video"`
 
 	Status MovieStatus `json:"status"`
 
@@ -1162,4 +1162,44 @@ type Regions struct {
 		English_Name string `json:"english_name"`
 		Native_Name  string `json:"native_name"`
 	} `json:"results"`
+}
+
+//
+// Movie Collection
+//
+
+// Collection a movie belongs to, as given in movie details.
+type MovieCollectionRef struct {
+	ID           int    `json:"id"`
+	Name         string `json:"name"`
+	PosterPath   string `json:"poster_path"`
+	BackdropPath string `json:"backdrop_path"`
+}
+
+type CollectionDetails struct {
+	ID           int                  `json:"id"`
+	Name         string               `json:"name"`
+	Overview     string               `json:"overview"`
+	PosterPath   string               `json:"poster_path"`
+	BackdropPath string               `json:"backdrop_path"`
+	Parts        []MovieSimilarResult `json:"parts"`
+}
+
+// Collection with its movies sorted oldest first.
+// Movies without a release date (not announced yet) go last.
+func (t *CollectionDetails) AsMedia() domain.MediaCollection {
+	c := domain.MediaCollection{ID: t.ID, Name: t.Name}
+	for i := range t.Parts {
+		c.Parts = append(c.Parts, t.Parts[i].AsMedia())
+	}
+	slices.SortStableFunc(c.Parts, func(a, b domain.Media) int {
+		if a.ReleaseDate.IsZero() != b.ReleaseDate.IsZero() {
+			if a.ReleaseDate.IsZero() {
+				return 1
+			}
+			return -1
+		}
+		return a.ReleaseDate.Compare(b.ReleaseDate)
+	})
+	return c
 }
