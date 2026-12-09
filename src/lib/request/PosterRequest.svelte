@@ -4,6 +4,7 @@
 	import Modal from "../Modal.svelte";
 	import Spinner from "../Spinner.svelte";
 	import { req } from "../util/api";
+	import { ReqerError } from "../util/fetch";
 	import { notify } from "../util/notify";
 	import ArrRequestButton from "./ArrRequestButton.svelte";
 	import RequestMovie from "./RequestMovie.svelte";
@@ -28,12 +29,41 @@
 	let content: Media | undefined = $state();
 	let existingRequest: ArrRequestResponse | undefined = $state();
 
+	const arr = type === "movie" ? "rad" : "son";
+
+	/**
+	 * If the content was removed from radarr/sonarr, the info endpoint
+	 * deletes the request and responds 404 "request deleted" (same check
+	 * ArrRequestButton does). Then the content can be requested again.
+	 */
+	async function requestWasDeleted(r: ArrRequestResponse) {
+		if (
+			!r.arrId ||
+			(r.status !== "APPROVED" &&
+				r.status !== "AUTO_APPROVED" &&
+				r.status !== "FOUND")
+		) {
+			return false;
+		}
+		try {
+			await req.get(`/arr/${arr}/info/${r.id}`);
+			return false;
+		} catch (err) {
+			return (
+				ReqerError.withBody(err) &&
+				err.response?.status === 404 &&
+				err.hasErrorInBody() &&
+				err.body.error === "request deleted"
+			);
+		}
+	}
+
 	onMount(async () => {
 		try {
 			const existing = await req.get<ArrRequestResponse>(
-				`/arr/${type === "movie" ? "rad" : "son"}/request/${tmdbId}`,
+				`/arr/${arr}/request/${tmdbId}`,
 			);
-			if (existing?.id) {
+			if (existing?.id && !(await requestWasDeleted(existing))) {
 				existingRequest = existing;
 				return;
 			}
