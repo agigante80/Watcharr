@@ -276,6 +276,13 @@
 				<Error error={err} pretty="Failed to load cast!" />
 			{/await}
 
+			{#if movie.collection}
+				<SimilarContent
+					similar={movie.collection.parts}
+					title={movie.collection.name}
+				/>
+			{/if}
+
 			{#if movie.similar}
 				<SimilarContent similar={movie.similar} />
 			{/if}

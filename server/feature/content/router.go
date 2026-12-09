@@ -89,6 +89,30 @@ func (r *Router) GetMovieDetails(c *gin.Context) {
 		return
 	}
 	contentAsMedia := content.AsMedia()
+	addLists := []*addedtocontent.AddListCall[domain.Media]{
+		addedtocontent.NewAddListCall(
+			contentAsMedia.Similar,
+			func(i int, w *entity.Watched) {
+				contentAsMedia.Similar[i].Watched = domain.NewWatchedDtoForLists(w)
+			},
+		),
+	}
+	if content.BelongsToCollection != nil {
+		// The page still works without the collection, so only log if it fails.
+		collection, err := r.tmdb.MovieCollection(content.BelongsToCollection.ID)
+		if err == nil {
+			c := collection.AsMedia()
+			contentAsMedia.Collection = &c
+			addLists = append(addLists, addedtocontent.NewAddListCall(
+				c.Parts,
+				func(i int, w *entity.Watched) {
+					c.Parts[i].Watched = domain.NewWatchedDtoForLists(w)
+				},
+			))
+		} else {
+			slog.Error("GetMovieDetails: Failed to get collection!", "error", err)
+		}
+	}
 	if err := addedtocontent.AddSingularAndList(
 		r.wp,
 		userId,
@@ -96,14 +120,7 @@ func (r *Router) GetMovieDetails(c *gin.Context) {
 		func(w *entity.Watched) {
 			contentAsMedia.Watched = domain.NewWatchedDtoForContentPage(w)
 		},
-		[]*addedtocontent.AddListCall[domain.Media]{
-			addedtocontent.NewAddListCall(
-				contentAsMedia.Similar,
-				func(i int, w *entity.Watched) {
-					contentAsMedia.Similar[i].Watched = domain.NewWatchedDtoForLists(w)
-				},
-			),
-		},
+		addLists,
 	); err != nil {
 		slog.Error("GetMovieDetails: Failed to add watched to content!", "error", err)
 		c.JSON(

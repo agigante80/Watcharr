@@ -3,6 +3,7 @@ package tmdb
 import (
 	"errors"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/sbondCo/Watcharr/cache"
@@ -46,6 +47,22 @@ func (t *TMDB) MovieDetails(o MovieDetailsOptions) (MovieDetails, error) {
 	resp.WatchProviders = nil
 	if !o.DontRunDBCache {
 		go t.contentProvider.CacheContentMovie(*resp, true)
+	}
+	ContentStore.Set(cacheKey, resp, time.Hour*24)
+	return *resp, nil
+}
+
+func (t *TMDB) MovieCollection(id int) (CollectionDetails, error) {
+	resp := new(CollectionDetails)
+	cacheKey := cache.CreateCacheKey("MovieCollection", id)
+	if cache.GetCache(ContentStore, cacheKey, &resp) {
+		slog.Debug("MovieCollection: Returning cache.")
+		return *resp, nil
+	}
+	err := t.req("/collection/"+strconv.Itoa(id), map[string]string{}, &resp)
+	if err != nil {
+		slog.Error("MovieCollection: Request failed!", "error", err)
+		return CollectionDetails{}, errors.New("request failed")
 	}
 	ContentStore.Set(cacheKey, resp, time.Hour*24)
 	return *resp, nil
