@@ -12,6 +12,8 @@ type SonarrSettings struct {
 	RootFolder      int  `json:"rootFolder,omitempty"`
 	LanguageProfile int  `json:"languageProfile,omitempty"`
 	AutomaticSearch bool `json:"automaticSearch"`
+	// Select every season (except specials) by default when requesting a show.
+	SelectAllSeasons bool `json:"selectAllSeasons"`
 	// TODO eventually separate profiles and root for anime
 	//  content (i can see diff language profile being useful)
 }

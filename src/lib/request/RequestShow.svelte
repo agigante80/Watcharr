@@ -13,6 +13,7 @@
 	import Setting from "../settings/Setting.svelte";
 	import Spinner from "../Spinner.svelte";
 	import ListBox from "../ListBox.svelte";
+	import { untrack } from "svelte";
 
 	interface Props {
 		content: Media;
@@ -46,6 +47,8 @@
 			: [],
 	);
 	let addRequestRunning = $state(false);
+	// Season selection the server's default was last applied as.
+	let defaultSeasons: boolean[] = [];
 
 	async function getServers() {
 		try {
@@ -134,6 +137,26 @@
 		}
 	}
 
+	/**
+	 * Select the server's default seasons: all except specials (season 0)
+	 * when it has `selectAllSeasons` on, otherwise none.
+	 * Skipped in approve mode (the original request's seasons are restored)
+	 * and once the user has changed the selection, so switching server
+	 * doesn't undo their choice.
+	 */
+	function applyDefaultSeasons(server: SonarrSettingsPublicResponseResult) {
+		if (approveMode) {
+			return;
+		}
+		if (seasonItems.some((s, i) => s.value !== (defaultSeasons[i] ?? false))) {
+			return;
+		}
+		for (const s of seasonItems) {
+			s.value = server.selectAllSeasons && s.id !== 0;
+		}
+		defaultSeasons = seasonItems.map((s) => s.value);
+	}
+
 	function processOriginalRequest() {
 		if (!originalRequest) {
 			return;
@@ -196,6 +219,7 @@
 				selectedServerCfg = undefined;
 			} else {
 				getConfig(s.name);
+				untrack(() => applyDefaultSeasons(s));
 			}
 		}
 	});

@@ -705,6 +705,7 @@ export interface SonarrSettings {
 	rootFolder?: number;
 	languageProfile?: number;
 	automaticSearch?: boolean;
+	selectAllSeasons?: boolean;
 }
 
 export interface RadarrSettings {
@@ -726,6 +727,7 @@ interface ArrSettingsPublicResponseBase {
 
 export interface SonarrSettingsPublicResponseResult extends ArrSettingsPublicResponseBase {
 	languageProfile?: number;
+	selectAllSeasons: boolean;
 }
 
 export interface RadarrSettingsPublicResponseResult extends ArrSettingsPublicResponseBase {}

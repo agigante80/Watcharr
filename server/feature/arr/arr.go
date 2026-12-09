@@ -67,7 +67,8 @@ func newArrSettingsPublicResponseBaseRadarr(
 // Nothing sensitive to be included!
 type SonarrSettingsPublicResponseResult struct {
 	arrSettingsPublicResponseBase
-	LanguageProfile int `json:"languageProfile,omitempty"`
+	LanguageProfile  int  `json:"languageProfile,omitempty"`
+	SelectAllSeasons bool `json:"selectAllSeasons"`
 }
 
 func NewSonarrSettingsPublicResponse(
@@ -77,6 +78,7 @@ func NewSonarrSettingsPublicResponse(
 	return SonarrSettingsPublicResponseResult{
 		arrSettingsPublicResponseBase: *base,
 		LanguageProfile:               cfg.LanguageProfile,
+		SelectAllSeasons:              cfg.SelectAllSeasons,
 	}
 }
 

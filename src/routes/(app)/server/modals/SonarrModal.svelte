@@ -221,6 +221,17 @@
 				bind:value={servarr.automaticSearch}
 			/>
 		</Setting>
+		<Setting
+			title="Select All Seasons"
+			desc="Select every season (except specials) by default when requesting a show?"
+			row
+		>
+			<Checkbox
+				name="selectAllSeasons"
+				disabled={formDisabled}
+				bind:value={servarr.selectAllSeasons}
+			/>
+		</Setting>
 		<div class="btns">
 			{#if isEditing}
 				<button class="danger" onclick={() => remove()}>Delete</button>
